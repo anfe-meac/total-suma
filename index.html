@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratorio Numérico - Composición y Descomposición</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+      --card-bg: rgba(255, 255, 255, 0.07);
+      --card-border: rgba(255, 255, 255, 0.15);
+      --primary: #8b5cf6;
+      --primary-light: #a78bfa;
+      --accent: #f59e0b;
+      --accent-green: #10b981;
+      --accent-pink: #ec4899;
+      --text-light: #f8fafc;
+      --text-dim: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-light);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .header-container {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .header-container h1 {
+      font-size: 2.2rem;
+      background: linear-gradient(to right, #c084fc, #38bdf8, #4ade80);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .header-container p {
+      color: var(--text-dim);
+      font-size: 1rem;
+    }
+
+    /* Mode Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid var(--card-border);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+    }
+
+    /* Theme & Controls Top Bar */
+    .theme-selector {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 20px;
+      background: var(--card-bg);
+      padding: 8px 16px;
+      border-radius: 30px;
+      border: 1px solid var(--card-border);
+    }
+
+    .theme-opt {
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .theme-opt.active {
+      background: rgba(255, 255, 255, 0.2);
+      transform: scale(1.2);
+    }
+
+    /* Main Display Canvas / Layout */
+    .app-card {
+      width: 100%;
+      max-width: 900px;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 25px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: relative;
+    }
+
+    /* Target Banner for Decomposition & Timed */
+    .target-banner {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.2));
+      border: 1px dashed var(--primary-light);
+      border-radius: 16px;
+      padding: 15px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .target-title {
+      font-size: 0.9rem;
+      color: var(--primary-light);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+
+    .target-number {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+    }
+
+    /* Visual Containers Grid */
+    .groups-grid {
+      display: grid;
+      grid-template-columns: 1fr 60px 1fr;
+      gap: 15px;
+      align-items: center;
+    }
+
+    @media (max-width: 650px) {
+      .groups-grid {
+        grid-template-columns: 1fr;
+      }
+      .operator-sign {
+        transform: rotate(90deg);
+      }
+    }
+
+    .group-box {
+      background: rgba(0, 0, 0, 0.25);
+      border: 2px dashed rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 15px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.3s ease;
+    }
+
+    .group-box.active-zone {
+      border-color: var(--accent);
+    }
+
+    .group-title {
+      font-size: 0.9rem;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .items-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      align-content: center;
+      width: 100%;
+      min-height: 90px;
+    }
+
+    .pictorial-item {
+      font-size: 2rem;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      animation: popIn 0.3s ease forwards;
+    }
+
+    .pictorial-item:hover {
+      transform: scale(1.25) rotate(5deg);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .counter-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px 12px;
+      border-radius: 30px;
+    }
+
+    .ctrl-btn {
+      background: var(--primary);
+      border: none;
+      color: white;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.9);
+    }
+
+    .count-display {
+      font-size: 1.3rem;
+      font-weight: bold;
+      min-width: 24px;
+      text-align: center;
+    }
+
+    .operator-sign {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: var(--primary-light);
+      text-align: center;
+    }
+
+    /* Equation Display Bar */
+    .equation-bar {
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 16px;
+      padding: 15px;
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: white;
+      border: 1px solid var(--card-border);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .eq-part {
+      color: var(--accent);
+      transition: all 0.3s ease;
+    }
+
+    .eq-target {
+      color: var(--accent-green);
+    }
+
+    /* Game Controls & Dashboard */
+    .action-bar {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 10px;
+    }
+
+    .btn-action {
+      background: linear-gradient(135deg, var(--accent-green) 0%, #059669 100%);
+      border: none;
+      color: white;
+      padding: 12px 28px;
+      border-radius: 14px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-action:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid var(--card-border);
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Timed Mode Stats Bar */
+    .stats-bar {
+      display: flex;
+      justify-content: space-around;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    /* Celebration & Feedback Canvas Overlay */
+    .feedback-msg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid var(--accent-green);
+      border-radius: 20px;
+      padding: 25px 40px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 100;
+      box-shadow: 0 0 50px rgba(16, 185, 129, 0.5);
+    }
+
+    .feedback-msg.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+
+    .feedback-title {
+      font-size: 2rem;
+      color: var(--accent-green);
+      margin-bottom: 8px;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="header-container">
+    <h1>Laboratorio de Matemáticas</h1>
+    <p>Conecta cantidades concretas con la descomposición y composición numérica</p>
+  </div>
+
+  <!-- Mode Selector Tabs -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchMode('composition')">🧩 Composición (A + B)</button>
+    <button class="tab-btn" onclick="switchMode('decomposition')">🔍 Descomposición</button>
+    <button class="tab-btn" onclick="switchMode('timed')">⚡ Carrera (60s)</button>
+  </div>
+
+  <!-- Object Theme Selection -->
+  <div class="theme-selector">
+    <span style="font-size: 0.85rem; color: var(--text-dim); margin-right: 5px;">Objetos:</span>
+    <span class="theme-opt active" onclick="setTheme('🍎')">🍎</span>
+    <span class="theme-opt" onclick="setTheme('⭐')">⭐</span>
+    <span class="theme-opt" onclick="setTheme('💎')">💎</span>
+    <span class="theme-opt" onclick="setTheme('🪐')">🪐</span>
+    <span class="theme-opt" onclick="setTheme('📚')">📚</span>
+  </div>
+
+  <!-- Main Interactive Area -->
+  <div class="app-card">
+
+    <!-- Stats Bar (Only for Timed Mode) -->
+    <div class="stats-bar" id="stats-bar" style="display: none;">
+      <div class="stat-item">
+        <div class="stat-label">Tiempo</div>
+        <div class="stat-val" id="timer-val">60s</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Puntaje</div>
+        <div class="stat-val" id="score-val">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Racha</div>
+        <div class="stat-val" id="streak-val">🔥 0</div>
+      </div>
+    </div>
+
+    <!-- Target Banner (Decomposition & Timed Mode) -->
+    <div class="target-banner" id="target-banner" style="display: none;">
+      <div class="target-title">Número Objetivo a Construir / Descomponer</div>
+      <div class="target-number" id="target-num-display">12</div>
+    </div>
+
+    <!-- Pictorial Groups Container -->
+    <div class="groups-grid">
+      <!-- Group A -->
+      <div class="group-box" id="box-a">
+        <div class="group-title">Grupo A</div>
+        <div class="items-container" id="items-a"></div>
+        <div class="counter-control">
+          <button class="ctrl-btn" onclick="adjustCount('a', -1)">-</button>
+          <span class="count-display" id="count-a">5</span>
+          <button class="ctrl-btn" onclick="adjustCount('a', 1)">+</button>
+        </div>
+      </div>
+
+      <!-- Operator -->
+      <div class="operator-sign">+</div>
+
+      <!-- Group B -->
+      <div class="group-box" id="box-b">
+        <div class="group-title">Grupo B</div>
+        <div class="items-container" id="items-b"></div>
+        <div class="counter-control">
+          <button class="ctrl-btn" onclick="adjustCount('b', -1)">-</button>
+          <span class="count-display" id="count-b">4</span>
+          <button class="ctrl-btn" onclick="adjustCount('b', 1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mathematical Equation Symbolic Representation -->
+    <div class="equation-bar">
+      <span class="eq-part" id="eq-a">5</span>
+      <span>+</span>
+      <span class="eq-part" id="eq-b">4</span>
+      <span>=</span>
+      <span class="eq-target" id="eq-total">9</span>
+    </div>
+
+    <!-- Interactive Actions -->
+    <div class="action-bar">
+      <button class="btn-action" id="main-action-btn" onclick="handlePrimaryAction()">Comprobar Resultado</button>
+      <button class="btn-action btn-secondary" onclick="generateRandomChallenge()">Nuevo Ejercicio</button>
+    </div>
+
+    <!-- Feedback Pop-up Modal -->
+    <div class="feedback-msg" id="feedback-modal">
+      <div class="feedback-title" id="feedback-title">¡Excelente! 🎉</div>
+      <p id="feedback-text" style="color: var(--text-dim); margin-bottom: 15px;">Has completado el ejercicio correctamente.</p>
+      <button class="btn-action" onclick="closeFeedback()">Continuar</button>
+    </div>
+
+  </div>
+
+  <script>
+    // State Management
+    let currentMode = 'composition'; // composition | decomposition | timed
+    let currentIcon = '🍎';
+    let countA = 5;
+    let countB = 4;
+    let targetNum = 12;
+
+    // Timed Mode State
+    let score = 0;
+    let streak = 0;
+    let timeLeft = 60;
+    let timerInterval = null;
+    let gameActive = false;
+
+    // Initialize
+    window.onload = () => {
+      renderItems();
+      updateEquation();
+    };
+
+    function setTheme(icon) {
+      currentIcon = icon;
+      document.querySelectorAll('.theme-opt').forEach(el => {
+        el.classList.toggle('active', el.innerText === icon);
+      });
+      renderItems();
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        btn.classList.toggle('active', 
+          (mode === 'composition' && idx === 0) ||
+          (mode === 'decomposition' && idx === 1) ||
+          (mode === 'timed' && idx === 2)
+        );
+      });
+
+      const targetBanner = document.getElementById('target-banner');
+      const statsBar = document.getElementById('stats-bar');
+
+      if (mode === 'composition') {
+        targetBanner.style.display = 'none';
+        statsBar.style.display = 'none';
+        stopTimer();
+      } else if (mode === 'decomposition') {
+        targetBanner.style.display = 'flex';
+        statsBar.style.display = 'none';
+        stopTimer();
+        generateRandomChallenge();
+      } else if (mode === 'timed') {
+        targetBanner.style.display = 'flex';
+        statsBar.style.display = 'flex';
+        startTimedGame();
+      }
+      renderItems();
+      updateEquation();
+    }
+
+    function adjustCount(group, delta) {
+      if (group === 'a') {
+        countA = Math.max(0, Math.min(20, countA + delta));
+      } else {
+        countB = Math.max(0, Math.min(20, countB + delta));
+      }
+      renderItems();
+      updateEquation();
+    }
+
+    function renderItems() {
+      const containerA = document.getElementById('items-a');
+      const containerB = document.getElementById('items-b');
+      document.getElementById('count-a').innerText = countA;
+      document.getElementById('count-b').innerText = countB;
+
+      containerA.innerHTML = '';
+      containerB.innerHTML = '';
+
+      for (let i = 0; i < countA; i++) {
+        const item = document.createElement('span');
+        item.className = 'pictorial-item';
+        item.innerText = currentIcon;
+        item.onclick = () => adjustCount('a', -1);
+        containerA.appendChild(item);
+      }
+
+      for (let i = 0; i < countB; i++) {
+        const item = document.createElement('span');
+        item.className = 'pictorial-item';
+        item.innerText = currentIcon;
+        item.onclick = () => adjustCount('b', -1);
+        containerB.appendChild(item);
+      }
+    }
+
+    function updateEquation() {
+      document.getElementById('eq-a').innerText = countA;
+      document.getElementById('eq-b').innerText = countB;
+      const sum = countA + countB;
+      document.getElementById('eq-total').innerText = sum;
+
+      if (currentMode === 'decomposition' || currentMode === 'timed') {
+        document.getElementById('target-num-display').innerText = targetNum;
+      }
+    }
+
+    function generateRandomChallenge() {
+      targetNum = Math.floor(Math.random() * 15) + 5; // 5 to 20
+      if (currentMode === 'decomposition') {
+        countA = Math.floor(Math.random() * (targetNum - 1)) + 1;
+        countB = 0;
+      } else {
+        countA = Math.floor(Math.random() * 10);
+        countB = Math.floor(Math.random() * 10);
+      }
+      renderItems();
+      updateEquation();
+    }
+
+    function handlePrimaryAction() {
+      const currentSum = countA + countB;
+
+      if (currentMode === 'composition') {
+        triggerCelebration(`¡Muy bien! ${countA} + ${countB} forman el número ${currentSum}.`);
+      } else if (currentMode === 'decomposition' || currentMode === 'timed') {
+        if (currentSum === targetNum) {
+          if (currentMode === 'timed') {
+            score += 10 + (streak * 2);
+            streak++;
+            document.getElementById('score-val').innerText = score;
+            document.getElementById('streak-val').innerText = `🔥 ${streak}`;
+            generateRandomChallenge();
+          } else {
+            triggerCelebration(`¡Excelente descomposición! ${countA} y ${countB} forman ${targetNum}.`);
+          }
+        } else {
+          if (currentMode === 'timed') {
+            streak = 0;
+            document.getElementById('streak-val').innerText = `🔥 0`;
+          }
+          showModal('¡Casi lo logras!', `El total actual es ${currentSum}, pero el objetivo es ${targetNum}. ¡Sigue intentándolo!`);
+        }
+      }
+    }
+
+    function startTimedGame() {
+      score = 0;
+      streak = 0;
+      timeLeft = 60;
+      gameActive = true;
+      document.getElementById('score-val').innerText = score;
+      document.getElementById('streak-val').innerText = `🔥 ${streak}`;
+      document.getElementById('timer-val').innerText = `${timeLeft}s`;
+
+      generateRandomChallenge();
+      stopTimer();
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer-val').innerText = `${timeLeft}s`;
+        if (timeLeft <= 0) {
+          stopTimer();
+          showModal('¡Tiempo Agotado! ⏳', `¡Juego completado! Lograste un puntaje total de ${score} puntos.`);
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+    }
+
+    function showModal(title, text) {
+      document.getElementById('feedback-title').innerText = title;
+      document.getElementById('feedback-text').innerText = text;
+      document.getElementById('feedback-modal').classList.add('show');
+    }
+
+    function closeFeedback() {
+      document.getElementById('feedback-modal').classList.remove('show');
+    }
+
+    function triggerCelebration(message) {
+      showModal('¡Increíble Trabajo! 🎉', message);
+      launchConfetti();
+    }
+
+    // Canvas Confetti Effect
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const particles = [];
+      const colors = ['#8b5cf6', '#f59e0b', '#10b981', '#ec4899', '#38bdf8'];
+
+      for (let i = 0; i < 80; i++) {
+        particles.push({
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 0.5) * 12 - 4,
+          size: Math.random() * 8 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 100
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let active = false;
+
+        particles.forEach(p => {
+          if (p.life > 0) {
+            active = true;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.2; // gravity
+            p.life--;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+          }
+        });
+
+        if (active) requestAnimationFrame(animate);
+      }
+      animate();
+    }
+  </script>
+</body>
+</html>
